@@ -1,0 +1,9 @@
+=== H3: chọn ngưỡng bằng nested CV (10 seed x 5 fold ngoài; recipe REF = title_tfidf, venue, numeric, char35; ridge:3) ===
+cách chọn ngưỡng                    điểm TB    chênh vs cố định 0,45
+cố định 0,45                         0.5987 +0.0000 ± 0.0000
+nested CV (t* chọn trong tập huấn luyện)   0.6013 +0.0025 ± 0.0009  *
+oracle (cận trên, lạc quan)          0.6059 +0.0072 ± 0.0006  *
+không loại ai (chỉ xếp hạng)         0.5626 -0.0361 ± 0.0007  *
+
+Ngưỡng t* được chọn: trung bình 0.500, độ lệch chuẩn 0.030, khoảng [0.450, 0.575]
+Phân bố: 0.45:4, 0.475:14, 0.5:18, 0.525:8, 0.55:4, 0.575:2

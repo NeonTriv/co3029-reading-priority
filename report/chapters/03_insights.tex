@@ -1,0 +1,80 @@
+% ============================== CHAPTER 3 ==============================
+\section{Insights from the data and the metric}
+\label{chap:insights}
+
+\subsection{Exclusion limits the score more than ordering}
+\label{sec:insight-headroom}
+To locate the potential gain, each of the two decisions of the baseline was replaced by the ground truth in
+cross-validation. The baseline is Ridge regression with threshold 0.45, and the script is
+\code{experiments/05\_headroom\_diagnostics.py}.
+\begin{table}[H]
+\centering
+\caption{Headroom analysis: each decision replaced by the ground truth}
+\label{tab:headroom}
+\small
+\begin{tabular}{lllc}
+\toprule
+\textbf{Configuration} & \textbf{Exclusion} & \textbf{Ordering} & \textbf{CV score} \\
+\midrule
+A. Baseline & model & model & 0.5827 \\
+B. Perfect exclusion & ground truth & model & 0.7309 (+0.148) \\
+C. Perfect ordering & model & ground truth & 0.6122 (+0.030) \\
+D. Ceiling & ground truth & ground truth & 0.7580 \\
+\bottomrule
+\end{tabular}
+\end{table}
+A perfect separation of rating-1 papers adds about five times more than a perfect ordering. The baseline separates
+rating 1 from the other ratings with an AUC of 0.727, and the Spearman correlation within papers rated 2--5 is
+0.423. Recommending every paper costs 0.036 (\cref{sec:proc-threshold}). From this point on, every design
+decision is judged on two numbers: the score and the AUC of the rating-1 gate.
+
+\subsection{The title carries the signal}
+\label{sec:insight-title}
+Each row of \cref{tab:discovery} changes one element of the same baseline. The experiments use 10 seeds and 5 folds
+with paired comparison, and \sig\ marks a difference larger than two standard errors.
+\begin{table}[H]
+\centering
+\caption{Discovery round: one change at a time against the baseline}
+\label{tab:discovery}
+\small
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{4.3cm}c>{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Change} & \textbf{$\Delta$ CV score} & \textbf{Interpretation} \\
+\midrule
+Remove title word TF-IDF & $-0.0530$\sig & The title holds most of the topic information that drives the ratings \\
+Add character TF-IDF 3--5 (\code{char35}) & $+0.0123$\sig & Character n-grams capture word variants and technical names that word TF-IDF misses; this explanation was not tested separately \\
+Remove multi-hot authors & $+0.0074$\sig & The author columns are too sparse, and authors tend to write on the same topics, so the title already carries this information \\
+Remove venue & $-0.0017$ & Venue adds little once the title is known \\
+Add LSA with 10--50 dimensions & $+0.0022$ to $+0.0025$\sig & Latent topics, overlapping with \code{char35} \\
+Add BGE-small embedding at weight 0.08 & $+0.0161$\sig & A general sentence embedding adds about 0.015; on its own it performs about as well as TF-IDF \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Association rules explain the ratings}
+\label{sec:insight-rules}
+Frequent itemsets were mined from title keywords and venue, and we kept rules of the form \{items\} $\Rightarrow$
+rating class with high confidence and lift. The script is \code{experiments/h9\_rules\_report.py}. On the whole training set:
+\begin{itemize}
+  \item \{conference\}, \{proceedings\}, \{july\} and \{cav\} imply rating 1 with confidence 1.00 and lift 2.76. These
+        rules describe the front matter and prefaces of proceedings.
+  \item \{explainable\} implies rating 4 or 5 with confidence 0.86 and lift 3.35. \{neural, networks\} has confidence
+        0.83, and \{answer, programming\} has confidence 0.83 over 86 papers.
+\end{itemize}
+As out-of-fold features, the rules change the score by at most 0.001 (\cref{tab:proc-rules}), because the TF-IDF
+matrix already contains the same words. Their main value is to explain the reader's preferences. Some final recipes
+keep them at a small weight.
+
+\subsection{External information adds little}
+Through the DOI, we collected abstracts and citation counts from OpenAlex~\cite{priem2022openalex} and Semantic
+Scholar~\cite{kinney2023semantic}. These sources cover about 70\% of the papers. On a weak base with only venue
+and year, abstracts improve the score by 0.0178. On top of the title and an embedding, they change the score by
+$-0.0004$ to $+0.0011$, which is not significant. For this reader, the title already contains most of the information
+in the abstract.
+
+\subsection{Structure in the paper IDs}
+\label{sec:insight-id}
+Within the same venue and year, ratings are autocorrelated along the \code{id} order: the autocorrelation is 0.234,
+against $0.105 \pm 0.018$ after shuffling the ratings. A likely cause is that IDs follow the order of the source, so
+neighboring papers often share a topic or a section of the proceedings. This signal can be mistaken for leakage;
+\cref{sec:eval-leakage} describes how we handle and disclose it.

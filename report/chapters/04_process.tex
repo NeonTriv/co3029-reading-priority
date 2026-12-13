@@ -1,0 +1,229 @@
+% ============================== CHAPTER 4 ==============================
+\section{Experimental process}
+\label{chap:process}
+
+The solution grew out of a sequence of hypotheses, and each one was tested with a controlled cross-validation
+experiment before any submission. \Cref{tab:timeline} summarizes the path, and the following subsections give the evidence for
+each step. Unless stated otherwise, an experiment changes one element of a fixed reference recipe \code{REF}: title
+word TF-IDF, venue, numeric fields and \code{char35}, with Ridge regression at $\alpha=3$. Each experiment runs 10
+seeds with 5 folds and scores validation papers outside \code{iclp} at threshold 0.45. \sig\ marks a paired difference
+larger than two standard errors across seeds.
+
+\begin{table}[H]
+\centering
+\caption{The experimental path from the baseline to the final submissions}
+\label{tab:timeline}
+\footnotesize
+\renewcommand{\arraystretch}{1.05}
+\begin{tabularx}{\linewidth}{c>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{2.9cm}}
+\toprule
+\textbf{Step} & \textbf{Question} & \textbf{Result} & \textbf{Decision} \\
+\midrule
+1 & Which simple model and threshold? & Ridge with $\alpha=3$ at threshold 0.45: 0.5827; random order: 0.4969 & Baseline \textbf{v1} \\
+2 & How noisy is the leaderboard? & Standard deviation of a 298-paper score: about 0.021 & Select models by CV \\
+3 & Does ordering or exclusion limit the score? & Exclusion +0.148, ordering +0.030 & Focus on the gate \\
+4 & Separate classifier or ordinal model for the gate (H1, H2) & $-0.004$ to $-0.009$, lower gate AUC & Keep the Ridge gate \\
+5 & Threshold chosen by nested CV (H3) & +0.0025\sig, $t^\ast \approx 0.50$ & Adopted \\
+6 & Remove or down-weight \code{iclp}, smooth authors, LSA (H8, H4, H5) & Small or not significant & Keep LSA as a block \\
+7 & Gradient boosting and LambdaRank (H7) & All worse, $-0.011$ to $-0.029$ & Rejected \\
+8 & Association-rule features (H9) & About 0 & Kept for explanation \\
+9 & KMeans cluster features (H11) & All worse, $-0.004$ to $-0.007$ & Rejected \\
+10 & Blend different models (H10) & R+R2+O: +0.0041\sig & \textbf{v2} \\
+11 & Tune n-grams, weights and $\alpha$ (H12--H15) & Character 2--4: +0.0021\sig; $\alpha$ of 1, 10, 30 worse & Blocks kept \\
+12 & Frozen sentence embeddings (H16) & Full weight hurts; small weight +0.013 to +0.016\sig & \textbf{v3}, \textbf{v4} \\
+13 & Abstracts, citations, IDs, larger encoders (H17--H20) & About 0 or worse; E5-base +0.0024\sig & Small blocks: \code{cite}, \code{id\_nb}, E5 \\
+14 & Random search over recipes & The top 8 confirmed on new seeds & \textbf{v5} \\
+15 & Fine-tune a sentence encoder & Similar alone; +0.005 in the blend & \textbf{v6} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Steps 1--2: baseline and leaderboard noise}
+\label{sec:proc-baseline}
+As a starting point, we trained Ridge regression and logistic regression on title TF-IDF, venue and year. The
+predicted rating was converted into a probability of rating 1, and a grid of exclusion thresholds was evaluated with
+5 folds and 3 repeats (\code{experiments/03\_baseline\_cv.py}). Ridge with $\alpha=3$, excluding papers whose probability of rating 1 is at
+least 0.45, scored 0.5827 with a standard deviation of 0.0094. Recommending every paper in model order scored 0.5548,
+and recommending every paper in random order scored 0.4969. Ridge outperformed logistic regression at every
+regularization strength; the best logistic model scored 0.5747. This configuration became submission v1, with a
+Public score of 0.60602.
+
+Before relying on the leaderboard, we estimated the noise of a 298-paper split
+(\code{experiments/06\_leaderboard\_noise.py}) by drawing 3,000 random subsets of 298 out-of-fold predictions with
+the venue mix of the test set. The baseline scored $0.576 \pm 0.021$, with a 90\% range of 0.541--0.609. When two models
+are compared on the same subset, the standard deviation of the difference drops to about 0.013. Most later
+improvements are a few thousandths, which the leaderboard cannot resolve, so all decisions were taken from CV.
+
+\subsection{Steps 3--5: the exclusion gate and its threshold}
+\label{sec:proc-gate}
+Following the headroom analysis in \cref{sec:insight-headroom}, two alternatives for the gate were tested
+(\code{experiments/07\_h1\_h2\_gate\_ordinal.py}). H1 adds a separate logistic classifier for rating 1 on top of the
+Ridge ordering. H2 uses an ordinal logistic model for both the ordering and the gate. Both scored lower than the
+baseline (\cref{tab:proc-gate}), and their gate AUC of 0.699--0.711 is lower than the 0.727 of the Ridge prediction.
+\begin{table}[H]
+\centering
+\caption{H1 and H2: separate gate classifier and ordinal model, each at its best threshold}
+\label{tab:proc-gate}
+\small
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Method} & \textbf{Best threshold} & \textbf{Score} & \textbf{$\Delta$ vs baseline} & \textbf{Gate AUC} \\
+\midrule
+Baseline (Ridge) & 0.45 & 0.5827 & -- & 0.727 \\
+H1 Ridge and logistic gate, $C=2$ & 0.50 & 0.5791 & $-0.0037$ & 0.711 \\
+H2 ordinal logistic, $C=2$ & 0.50 & 0.5789 & $-0.0038$ & 0.711 \\
+H1 Ridge and logistic gate, $C=0.5$ & 0.45 & 0.5772 & $-0.0055$ & 0.709 \\
+H2 ordinal logistic, $C=0.5$ & 0.45 & 0.5742 & $-0.0085$ & 0.709 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\label{sec:proc-threshold}
+The threshold was then chosen inside each training fold with an inner 5-fold CV, smoothed over 3 grid cells on a
+grid from 0.25 to 0.75 (H3, \code{experiments/h3\_nested\_threshold.py}). The threshold is a hyperparameter of the
+metric~\cite{lipton2014thresholding}, and the nested procedure keeps it away from the evaluation fold.
+\begin{table}[H]
+\centering
+\caption{H3: methods for choosing the exclusion threshold, 10 seeds with 5 outer folds, recipe \code{REF}}
+\label{tab:proc-h3}
+\small
+\begin{tabular}{lcc}
+\toprule
+\textbf{Threshold selection} & \textbf{Mean score} & \textbf{$\Delta$ vs fixed 0.45} \\
+\midrule
+Fixed 0.45 & 0.5987 & -- \\
+Nested CV, $t^\ast$ chosen on the training fold & 0.6013 & $+0.0025 \pm 0.0009$\sig \\
+Oracle, best threshold on the evaluation fold & 0.6059 & $+0.0072 \pm 0.0006$\sig \\
+No exclusion & 0.5626 & $-0.0361 \pm 0.0007$\sig \\
+\bottomrule
+\end{tabular}
+\end{table}
+The chosen thresholds have a mean of 0.500, a standard deviation of 0.030 and a range of 0.450--0.575. From this
+step on, every candidate is reported with the nested threshold. The gap of about 0.005 between nested CV and the oracle
+measures how optimistic a threshold tuned on the evaluation data would be.
+
+\subsection{Step 6: data handling}
+\label{sec:proc-data}
+\begin{itemize}
+  \item \textbf{H8, \code{iclp}:} removing \code{iclp} from training scored $-0.0021$ and halving its weight scored
+        $-0.0012$. For this reason, \code{iclp} stays in training and is excluded only from scoring.
+  \item \textbf{H4, smoothed target encoding of authors:} +0.0026 at its best threshold, not significant.
+  \item \textbf{H5, LSA with 30 or 100 dimensions:} +0.0061 and +0.0051 at their best thresholds, not significant on
+        their own. LSA-30 remains as a low-weight block.
+\end{itemize}
+
+\subsection{Step 7: more complex models}
+\label{sec:proc-gbm}
+To see whether a more flexible model helps, we tested LightGBM~\cite{ke2017lightgbm} as a regressor, a classifier and
+a LambdaRank ranker~\cite{burges2010ranknet} on sparse text, reduced dense features and character features
+(\code{results/h7\_results.txt}). Every variant scored
+significantly lower than Ridge on \code{REF} (0.5987). The losses range from $-0.0113$ for dense and character
+features to $-0.0287$ for sparse text with 600 trees. LambdaRank reduced the Spearman correlation within the
+worthwhile group by 0.17 to 0.26. With 2,494 samples and tens of thousands of sparse n-gram columns, a linear model has
+enough capacity.
+
+\subsection{Step 8: association-rule features}
+\label{sec:proc-rules}
+Inside each training fold, rules were mined and turned into features: for each paper, the confidence of the matching
+rules for each rating class (\code{experiments/h9\_rules\_report.py}).
+\begin{table}[H]
+\centering
+\caption{H9: association-rule features added to \code{REF}}
+\label{tab:proc-rules}
+\small
+\begin{tabular}{lcc}
+\toprule
+\textbf{Variant} & \textbf{Score at 0.45} & \textbf{$\Delta$ vs \code{REF}} \\
+\midrule
+\code{REF} & 0.5987 & -- \\
+Top 8 / 12 / 20 rules & 0.5978 / 0.5984 / 0.5987 & $-0.0009$ / $-0.0004$ / $0.0000$ \\
+Top 12 rules at weight 0.5 & 0.5985 & $-0.0003$ \\
+Top 12 rules without character features & 0.5930 & $-0.0058$\sig \\
+\bottomrule
+\end{tabular}
+\end{table}
+The rules repeat information that the TF-IDF matrix already contains, and they cannot replace the text features. They
+are cheap and interpretable, and the random search selected them at weight 0.5 in some final recipes.
+
+\subsection{Step 9: clustering features}
+\label{sec:proc-cluster}
+In H11, KMeans grouped the title representation into 20 or 50 clusters, and the clusters entered the model in three
+ways: one-hot features, target-encoded cluster means and cluster-by-year encodings. All variants scored significantly lower
+than \code{REF}, from $-0.0036$ to $-0.0072$. A hard cluster label loses the detail that TF-IDF and embeddings keep. A
+smoothed target encoding of venue and year (\code{te\_vy}) gave $+0.0019$\sig\ and remains as a block.
+
+\subsection{Step 10: blending different models (v2)}
+\label{sec:proc-blend}
+In H10, models were blended by averaging their percentile ranks for the ordering and their probability of rating 1
+for the gate. The best blend combined the Ridge model \code{R}, a variant \code{R2} and the ordinal model \code{O}, with a gain
+of $+0.0041 \pm 0.0008$\sig. \code{R2} uses character 2--4 n-grams, word TF-IDF at weight 0.5 and authors at weight
+0.3. Adding LightGBM to the blend gave no further gain. With nested thresholds, R+R2+O reached 0.6037 against 0.6007
+for R alone. This blend is v2, with a Public score of 0.61913.
+
+\subsection{Step 11: tuning the text blocks}
+H12--H15 tuned the character n-gram range and the weights of the blocks. Word-boundary character 2--4 grams helped
+(+0.0021\sig) and longer grams hurt. Word TF-IDF at weight 0.5 helped slightly (+0.0014), while weight 2 hurt
+($-0.0108$\sig). The weights of venue and numeric fields made no difference. For a single recipe, $\alpha=3$ was the
+best regularization strength: $\alpha=1$ scored $-0.0080$\sig\ and $\alpha=30$ scored $-0.0121$\sig. After adding
+embeddings, $\alpha=5$ became better (H18, $+0.0036$\sig), because the recipe stacks more blocks.
+
+\subsection{Step 12: frozen sentence embeddings (v3, v4)}
+\label{sec:proc-emb}
+Titles were then encoded with pre-trained sentence encoders: SPECTER~\cite{cohan2020specter,singh2023scirepeval},
+MiniLM~\cite{wang2020minilm,reimers2019sbert}, BGE-small~\cite{xiao2023cpack} and later E5-base~\cite{wang2022e5}.
+A dense block of 384 or 768 dimensions at full weight dominates the sparse TF-IDF matrix under the shared Ridge
+penalty, and SPECTER at full weight scored $-0.0166$\sig. Scaling the block down gave the largest single gain of the
+project (\cref{tab:proc-emb}).
+\begin{table}[H]
+\centering
+\caption{H16: frozen embeddings added to \code{REF} at different weights}
+\label{tab:proc-emb}
+\small
+\begin{tabular}{lcc}
+\toprule
+\textbf{Variant} & \textbf{Score at 0.45} & \textbf{$\Delta$ vs \code{REF}} \\
+\midrule
+\code{REF} & 0.5987 & -- \\
+SPECTER, weight 1.0 & 0.5822 & $-0.0166$\sig \\
+SPECTER, weight 0.25 & 0.6078 & $+0.0091$\sig \\
+SPECTER, weight 0.05 & 0.6118 & $+0.0131$\sig \\
+BGE-small, weight 1.0 & 0.5989 & $+0.0002$ \\
+BGE-small, weight 0.25 & 0.6048 & $+0.0061$\sig \\
+\textbf{BGE-small, weight 0.08} & \textbf{0.6148} & $\mathbf{+0.0161}$\sig \\
+kNN labels on BGE embeddings, $k=10$ & 0.6058 & $+0.0070$\sig \\
+BGE-small alone, without TF-IDF & 0.5941 & $-0.0046$\sig \\
+\bottomrule
+\end{tabular}
+\end{table}
+A blend of Ridge models with BGE and SPECTER blocks became v3: nested CV 0.6199, $+0.0193$ over R, and Public 0.64313.
+Adding E5 variants to a blend of 9 models gave v4: nested CV 0.6235 and Public 0.64107. The Public score of v4 is 0.002
+below v3, which is within the leaderboard noise, while CV ranks v4 above v3.
+
+\subsection{Step 13: abstracts, citations, IDs and larger encoders}
+With BGE at weight 0.08 in the reference, \code{REF} scores 0.6148:
+\begin{itemize}
+  \item \textbf{H17, abstracts and citation counts:} $-0.0004$ to $+0.0011$, none significant. Citation counts
+        (\code{cite}) remain as a cheap block.
+  \item \textbf{H19, ID neighbors (\code{id\_nb}):} the mean training rating of neighboring IDs in the same venue and
+        year gives $+0.0003$ to $+0.0012$, not significant (\cref{sec:eval-leakage}).
+  \item \textbf{H20, other encoders:} BGE-base, MPNet, GTE-base and abstract embeddings all scored lower. Only E5-base at
+        weight 0.05 helped, with $+0.0024$\sig.
+\end{itemize}
+
+\subsection{Step 14: random search over recipes (v5)}
+\label{sec:proc-random}
+Since many blocks gave small, overlapping gains, we screened 60 random recipes on seeds 0--4
+(\code{experiments/random\_search.py}). Each recipe draws a subset of blocks, their weights and $\alpha$. The screening
+results were centered near zero: mean $+0.0004$, best $+0.0071$, worst $-0.0318$. A winner from this screening could be
+luck, so the top 8 were re-evaluated on 8 new seeds, 100--107. All 8 still beat the reference, by $+0.0031$ to $+0.0087$,
+and all differences were significant. Six of them form v5. On new seeds 100--104 with nested thresholds, v5
+scores 0.6278 and v4 scores 0.6225, a difference of $+0.0052 \pm 0.0002$\sig. The Public score of v5 is 0.66056.
+
+\subsection{Step 15: fine-tuning a sentence encoder (v6)}
+\label{sec:proc-ft}
+In the last step, BGE-small was fine-tuned on the training ratings inside the same CV folds (\cref{sec:sol-ft}).
+Alone, it scores
+0.619--0.621, similar to the Ridge recipes. Because its errors differ from those of Ridge, we blended it at weight 0.25 into
+the six recipes. The blend gained $+0.0051$ on average over 4 seeds, with a standard deviation of 0.0054 across seeds;
+seeds 1 and 2 gained only $+0.0004$ and $+0.0007$. This blend is v6, with a Public score of 0.66759. The gain is small
+and uncertain, and \cref{sec:eval-post} discusses it further.

@@ -1,0 +1,36 @@
+Tỉ lệ nền: nhãn 1 = 0.362, nhãn>=4 = 0.256; chỉ xét tập từ xuất hiện >= 20 lần (151 tập)
+
+LUẬT -> NHÃN 1 (không đáng đọc), lift cao nhất   [lift = confidence / tỉ lệ nền]
+  {conference}  số bài=58  confidence=1.00  lift=2.76
+  {proceedings}  số bài=56  confidence=1.00  lift=2.76
+  {conference + international}  số bài=51  confidence=1.00  lift=2.76
+  {international + proceedings}  số bài=49  confidence=1.00  lift=2.76
+  {conference + proceedings}  số bài=47  confidence=1.00  lift=2.76
+  {july}  số bài=39  confidence=1.00  lift=2.76
+  {july + proceedings}  số bài=33  confidence=1.00  lift=2.76
+  {international + july}  số bài=30  confidence=1.00  lift=2.76
+  {conference + july}  số bài=28  confidence=1.00  lift=2.76
+  {cav}  số bài=26  confidence=1.00  lift=2.76
+  {conference + logic}  số bài=25  confidence=1.00  lift=2.76
+  {international + logic}  số bài=25  confidence=1.00  lift=2.76
+  {logic + proceedings}  số bài=25  confidence=1.00  lift=2.76
+  {cav + july}  số bài=24  confidence=1.00  lift=2.76
+  {conference + programming}  số bài=23  confidence=1.00  lift=2.76
+
+LUẬT -> NHÃN >= 4 (rất đáng đọc), lift cao nhất   [lift = confidence / tỉ lệ nền]
+  {explainable}  số bài=21  confidence=0.86  lift=3.35
+  {networks + neural}  số bài=30  confidence=0.83  lift=3.25
+  {answer + programming}  số bài=86  confidence=0.83  lift=3.22
+  {programming + set}  số bài=86  confidence=0.83  lift=3.22
+  {neural}  số bài=45  confidence=0.80  lift=3.12
+  {answer + using}  số bài=20  confidence=0.80  lift=3.12
+  {answer}  số bài=130  confidence=0.79  lift=3.09
+  {answer + set}  số bài=119  confidence=0.79  lift=3.08
+  {set}  số bài=125  confidence=0.77  lift=3.00
+  {programming + using}  số bài=20  confidence=0.75  lift=2.93
+  {logic + probabilistic}  số bài=22  confidence=0.64  lift=2.48
+  {asp}  số bài=78  confidence=0.63  lift=2.45
+  {networks}  số bài=52  confidence=0.60  lift=2.33
+  {programming}  số bài=185  confidence=0.59  lift=2.30
+  {probabilistic}  số bài=109  confidence=0.55  lift=2.15
+

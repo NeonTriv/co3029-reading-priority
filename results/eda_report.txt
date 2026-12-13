@@ -1,0 +1,158 @@
+=== 1. PHÂN BỐ NHÃN ===
+nhãn 1:   903 (36.2%)
+nhãn 2:   514 (20.6%)
+nhãn 3:   438 (17.6%)
+nhãn 4:   367 (14.7%)
+nhãn 5:   272 (10.9%)
+đáng đọc (nhãn>=2): 63.8% | gain trung bình: 0.359
+
+=== 2. THEO VENUE ===
+         n  nhan_TB  pct_nhan1  pct_nhan45
+venue                                     
+cav    657    2.120      0.457       0.172
+iclp   456    2.943      0.257       0.408
+kr     661    2.729      0.268       0.330
+lics   604    1.937      0.477       0.113
+lpnmr  116    3.138      0.181       0.466
+phân bố nhãn (số lượng) theo venue:
+Label    1    2    3    4    5
+venue                         
+cav    300  135  109   69   44
+iclp   117   78   75   86  100
+kr     177  134  132  127   91
+lics   288  149   99   53   15
+lpnmr   21   18   23   32   22
+
+venue trong test:
+venue
+cav      221
+lics     187
+kr       151
+lpnmr     37
+
+=== 3. THEO NĂM ===
+        n  nhan_TB  pct_nhan1
+year                         
+2016  223    2.287      0.395
+2017  191    2.183      0.435
+2018  237    2.236      0.388
+2019  230    2.230      0.448
+2020  254    2.516      0.350
+2021  264    2.356      0.379
+2022  224    2.741      0.299
+2023  263    2.586      0.308
+2024  313    2.534      0.332
+2025  294    2.565      0.323
+2026    1    1.000      1.000
+năm trong test: {2016: 56, 2017: 51, 2018: 93, 2019: 58, 2020: 75, 2021: 73, 2022: 61, 2023: 47, 2024: 45, 2025: 37}
+
+=== 4. TÁC GIẢ ===
+              n  nhan_TB  pct_nhan1
+auth_grp                           
+0 (thiếu)   192    2.281      0.474
+1           434    2.631      0.316
+2-3        1156    2.376      0.363
+4-6         653    2.423      0.363
+>=7          59    2.780      0.305
+số tác giả khác nhau trong train: 4240 | xuất hiện >=3 lần: 520 | >=5 lần: 162
+tác giả (>=5 bài) có nhãn TB cao nhất:
+                     n  nhan_TB
+author                         
+Marcello Balduccini  7     4.43
+Rafael Kiesel        5     4.20
+Sarah Alice Gaggl    5     4.20
+Guy Katz             5     4.00
+Giuseppe Mazzotta    5     4.00
+Paul Tarau           7     3.86
+GOPAL GUPTA          6     3.83
+Gianluca Cima        5     3.80
+tác giả (>=5 bài) có nhãn TB thấp nhất:
+                n  nhan_TB
+author                    
+Swen Jacobs     5     1.00
+Roderick Bloem  6     1.00
+Jamie Vicary    6     1.17
+Marcin Kozik    6     1.17
+Radu Mardare    5     1.20
+Joël Ouaknine   7     1.29
+Mingsheng Ying  6     1.33
+Aina Niemetz    5     1.40
+tác giả test đã từng thấy ở train: 53.0% (908/1712 lượt)
+số paper test có ít nhất 1 tác giả quen: 69.8%
+
+=== 5. ĐỘ DÀI TITLE (số từ) ===
+             n  nhan_TB  pct_nhan1
+tlen_grp                          
+(0, 4]     223    2.372      0.390
+(4, 7]     905    2.429      0.350
+(7, 10]    849    2.498      0.335
+(10, 14]   393    2.557      0.331
+(14, 100]  124    1.774      0.685
+tương quan Spearman(độ dài title, nhãn): -0.008
+
+=== 6. DẤU HIỆU TRONG TITLE (bài đặc biệt) ===
+proceedings            n=  56 nhãn TB=1.00 %nhãn1=100% | trong test: 14
+invited                n=   7 nhãn TB=1.86 %nhãn1=57% | trong test: 6
+short paper            n=   8 nhãn TB=1.50 %nhãn1=62% | trong test: 4
+tutorial               n=   3 nhãn TB=4.33 %nhãn1=0% | trong test: 2
+preface/editorial      n=   8 nhãn TB=1.00 %nhãn1=100% | trong test: 0
+erratum/correction     n=   3 nhãn TB=2.00 %nhãn1=33% | trong test: 0
+(demo/tool)            n=   3 nhãn TB=1.67 %nhãn1=33% | trong test: 0
+workshop/competition   n=  39 nhãn TB=1.46 %nhãn1=85% | trong test: 7
+
+=== 7. TỪ TRONG TITLE LIÊN QUAN ĐẾN NHÃN ===
+số từ xuất hiện >=15 lần: 183  (nhãn TB toàn tập = 2.44)
+từ đi cùng nhãn CAO:
+                 n  nhan_TB  pct_nhan45
+deep            19     4.53        0.89
+explainable     21     4.29        0.86
+neural          45     4.22        0.80
+explaining      19     4.11        0.68
+answer         130     4.06        0.79
+set            125     4.03        0.77
+natural         16     3.88        0.69
+asp             78     3.81        0.63
+networks        52     3.65        0.60
+probabilistic  109     3.50        0.55
+programming    185     3.44        0.59
+explanations    23     3.39        0.48
+scheduling      18     3.39        0.56
+graph           31     3.39        0.48
+ontologies      15     3.33        0.60
+từ đi cùng nhãn THẤP:
+                n  nhan_TB  pct_nhan45
+iclp           17     1.00        0.00
+conference     58     1.00        0.00
+proceedings    56     1.00        0.00
+september      15     1.00        0.00
+usa            16     1.00        0.00
+workshop       22     1.00        0.00
+co-located     15     1.00        0.00
+july           39     1.00        0.00
+cav            25     1.00        0.00
+part           18     1.00        0.00
+aided          17     1.00        0.00
+international  57     1.07        0.02
+computer       30     1.17        0.03
+quantum        26     1.31        0.00
+ltl            20     1.55        0.05
+
+=== 8. DẠNG DOI ===
+                    n  nhan_TB
+doi_type                      
+doi thật         1483    2.369
+semanticscholar  1011    2.532
+doi_type  doi thật  semanticscholar
+venue                              
+cav            338              319
+iclp           192              264
+kr             406              255
+lics           503              101
+lpnmr           44               72
+
+=== 9. MỐC SO SÁNH (đo bằng công thức của đề trên train) ===
+Đề xuất TẤT CẢ theo thứ tự ngẫu nhiên: Q≈0.360 R=1.000 điểm≈0.528
+Đề xuất TẤT CẢ theo thứ tự hoàn hảo      : Q=0.420 R=1.000 điểm=0.591
+Xếp theo nhãn trung bình của venue      : Q=0.376 R=1.000 điểm=0.546
+(thứ tự hoàn hảo cho ta biết trần của việc 'đề xuất tất cả'; muốn vượt phải biết loại bớt nhãn 1)
+Trần lý thuyết (chỉ đề xuất đúng nhãn>=2, thứ tự hoàn hảo): điểm=0.759

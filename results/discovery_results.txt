@@ -1,0 +1,43 @@
+=== VÒNG KHÁM PHÁ: chênh so với baseline (10 seed x 5 fold; SE tính theo seed) ===
+baseline: score@0,45 = 0.5838 | band = 0.5822 | AUC = 0.7303 | rho = 0.4191 | order_only = 0.5561
+
+thí nghiệm        d_score@.45         d_band          d_AUC          d_rho   d_order_only
+ABL_no_authors +0.0074±0.0012* +0.0074±0.0007* +0.0152±0.0012* +0.0234±0.0022* +0.0035±0.0003*
+ABL_no_num     +0.0012±0.0004* +0.0001±0.0003  +0.0015±0.0004* -0.0000±0.0006  +0.0001±0.0001 
+ABL_no_title   -0.0530±0.0011* -0.0484±0.0007* -0.0792±0.0009* -0.1633±0.0025* -0.0240±0.0006*
+ABL_no_venue   -0.0017±0.0009  -0.0036±0.0003* -0.0058±0.0005* -0.0038±0.0011* -0.0003±0.0001*
+CHAR35         +0.0123±0.0008* +0.0126±0.0004* +0.0216±0.0008* +0.0388±0.0011* +0.0045±0.0003*
+KNN10          +0.0015±0.0008  +0.0023±0.0005* +0.0056±0.0005* +0.0019±0.0010  +0.0011±0.0002*
+LSA_10         +0.0022±0.0003* +0.0024±0.0003* +0.0089±0.0003* -0.0061±0.0006* +0.0008±0.0001*
+LSA_20         +0.0023±0.0006* +0.0024±0.0004* +0.0087±0.0004* -0.0010±0.0007  +0.0010±0.0001*
+LSA_30         +0.0024±0.0007* +0.0030±0.0005* +0.0053±0.0004* +0.0113±0.0007* +0.0022±0.0002*
+LSA_50         +0.0025±0.0010* +0.0037±0.0003* +0.0069±0.0005* +0.0184±0.0008* +0.0017±0.0002*
+VENUE_YEAR     -0.0006±0.0010  -0.0009±0.0006  -0.0019±0.0008* -0.0032±0.0013* +0.0006±0.0001*
+
+=== PHÂN TÍCH LỖI (baseline, seed 0, không gồm iclp) ===
+A. Mô hình tin là ĐÁNG ĐỌC nhưng thực tế nhãn 1:
+  [lics 2021] g=0.69  Symbolic Time and Space Tradeoffs for Probabilistic Verification.
+  [kr 2025] g=0.64  Context-Based Belief Revision.
+  [cav 2021] g=0.63  PAYNT: A Tool for Inductive Synthesis of Probabilistic Programs.
+  [lics 2018] g=0.63  Ribbon Tensorial Logic.
+  [kr 2018] g=0.62  Metric Temporal Extensions of DL-Lite and Interval-Rigid Names.
+  [kr 2018] g=0.62  Machine Learning Based Sender Identification for Controller Area Network.
+  [kr 2016] g=0.58  Containment in Monadic Disjunctive Datalog, MMSNP, and Expressive Description Logics.
+  [kr 2023] g=0.57  Pushing the Boundaries of Tractable Multiperspective Reasoning: A Deduction Calculus for Standp
+  [kr 2022] g=0.57  Counting Queries over ELHI⊥ Ontologies.
+  [lpnmr 2024] g=0.57  Monitoring and Scheduling of Semiconductor Failure Analysis Labs.
+  [kr 2024] g=0.57  Lost in the Crowd: k-unmatchability in Anonymized Knowledge Graphs.
+  [kr 2018] g=0.57  iCon: A Diagrammatic Theorem Prover for Ontologies.
+B. Mô hình tin là DỞ nhưng thực tế nhãn >= 4:
+  [cav 2018] nhãn=4 g=0.08  Peregrine: A Tool for the Analysis of Population Protocols.
+  [lics 2017] nhãn=4 g=0.09  The homomorphism problem for regular graph patterns.
+  [kr 2021] nhãn=4 g=0.11  The Nondeterministic Situation Calculus.
+  [cav 2025] nhãn=4 g=0.12  Small Decision Trees for MDPs with Deductive Synthesis.
+  [kr 2021] nhãn=4 g=0.14  Timed Trace Alignment with Metric Temporal Logic over Finite Traces.
+  [cav 2016] nhãn=4 g=0.15  Model Checking at Scale: Automated Air Traffic Control Design Space Exploration.
+  [lics 2021] nhãn=4 g=0.16  Quantitative and Approximate Monitoring.
+  [lics 2018] nhãn=4 g=0.16  A functional interpretation with state.
+  [lics 2021] nhãn=4 g=0.17  Higher Lenses.
+  [lics 2016] nhãn=5 g=0.19  Duality in Computer Science.
+  [cav 2016] nhãn=4 g=0.19  BigraphER: Rewriting and Analysis Engine for Bigraphs.
+  [lics 2020] nhãn=4 g=0.19  A characterisation of ordered abstract probabilities.

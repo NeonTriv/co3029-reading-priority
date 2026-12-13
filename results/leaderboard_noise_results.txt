@@ -1,0 +1,10 @@
+=== ĐIỂM TRÊN CÁC TẬP 298 PAPER (rút 3000 lần, cơ cấu venue giống test, không có iclp) ===
+Baseline Ridge + loại nhãn 1 (cấu hình A)      TB=0.5758  std=0.0210  5%-95%=[0.541, 0.609]
+Ridge, đề xuất tất cả (không loại)             TB=0.5492  std=0.0190  5%-95%=[0.516, 0.580]
+Đề xuất tất cả, thứ tự ngẫu nhiên              TB=0.4852  std=0.0216  5%-95%=[0.449, 0.521]
+
+So sánh CÙNG một tập 298 paper: cấu hình A (có loại) so với không loại; chênh thật sự trung bình ~0,03
+  chênh trung bình=0.0266  std của chênh=0.0133  A thắng ở 97.8% số lần
+So A với thứ tự ngẫu nhiên (chênh thật ~0,09): std của chênh=0.0196  A thắng ở 100.0% số lần
+
+Một mô hình 'thật sự' có điểm kỳ vọng m sẽ thường cho điểm trong khoảng m ± 2*std trên một tập 298 paper.

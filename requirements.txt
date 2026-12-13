@@ -1,0 +1,10 @@
+# Ridge / CV / blending (used by reproduce.py; tested with Python 3.13.18)
+numpy==2.5.3
+pandas==3.0.5
+scipy==1.18.1
+scikit-learn==1.9.1
+lightgbm==4.7.0
+# Only needed to rebuild the embeddings and the fine-tuned model (preprocessing/embed_*.py, finetune/)
+# sentence-transformers==6.2.0
+# transformers==5.5.0
+# torch==2.8.0

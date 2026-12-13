@@ -1,0 +1,102 @@
+% ============================== CHAPTER 5 ==============================
+\section{Solution design and implementation}
+\label{chap:solution}
+
+The final solution v5 blends six Ridge regression models. Each model combines a different set of low-weight feature
+blocks, and an exclusion gate removes papers whose probability of rating 1 exceeds a threshold chosen by nested CV.
+Version v6 adds a fine-tuned sentence encoder to the same six models. The code is modular, so each hypothesis can be
+tested alone and then recombined.
+
+\subsection{Architecture: blocks, recipes and heads}
+The library \code{lego\_lab.py} defines each hypothesis as a feature \emph{block}: a function registered with
+\code{@register} that turns the data into a feature matrix. A \emph{recipe} is a list of blocks with weights, for
+example \code{char35*0.5}, and a model \emph{head}, for example \code{ridge:5} for Ridge with $\alpha=5$. Every block
+that learns from data, such as TF-IDF vocabularies, target encodings, neighbor labels, rules and scalers, is fit only on
+the training rows of the current fold, so the CV estimates contain no leakage. Every run is appended to
+\code{results/lab\_log.csv}, and recipes that have already been evaluated are read from the log.
+
+\begin{table}[H]
+\centering
+\caption{Feature blocks used in the final recipes}
+\label{tab:pieces}
+\small
+\begin{tabularx}{\linewidth}{l>{\raggedright\arraybackslash}p{5.2cm}X}
+\toprule
+\textbf{Group} & \textbf{Blocks} & \textbf{Role} \\
+\midrule
+Title text & \code{title\_tfidf}, \code{char35}, \code{char:char\_wb:2-4:3}, \code{lsa:30} & Word TF-IDF, character 3--5 n-grams, word-boundary 2--4 n-grams, latent topics \\
+Frozen embeddings & \code{emb:bge}, \code{emb:e5base}, \code{emb:specter}, \code{emb:minilm} & Pre-trained sentence vectors, L2-normalized, at weights 0.03--0.12 \\
+Neighbor labels & \code{knn:10}, \code{id\_nb:8} & Mean training rating of the $k$ nearest titles or of neighboring IDs, leave-one-out on training \\
+Other fields & \code{venue}, \code{numeric}, \code{te\_auth}, \code{te\_vy}, \code{year\_oh}, \code{authors\_hot} & Venue, year, smoothed target encoding of authors and of venue with year \\
+Itemsets & \code{rules:12} & Association rules on title keywords, computed out-of-fold \\
+External & \code{cite} & Citation and reference counts from OpenAlex and Semantic Scholar \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{From features to a submission}
+\label{sec:sol-pipeline}
+\begin{enumerate}
+  \item Load \code{train\_clean.csv}, \code{test\_clean.csv} and the precomputed embedding files.
+  \item Train each of the six recipes as a Ridge regression on the rating and predict a continuous score $\hat{y}$.
+  \item From each prediction, compute its percentile rank for the ordering and an approximate probability of rating 1
+        for the gate: $p_1 = \mathrm{clip}\big(1 - (\hat{y}-1)/2,\,0,\,1\big)$.
+  \item Average the percentile ranks and the values of $p_1$ over the six models.
+  \item Give priority 0 to papers whose blended $p_1$ exceeds the threshold $t^\ast$. An inner 5-fold CV on the
+        training set chooses $t^\ast$ on a grid from 0.25 to 0.75, smoothed over 3 cells. For v5, $t^\ast = 0.50$ and
+        239 of the 596 test papers are excluded.
+  \item Give the other papers positive priorities in the blended rank order and write the file \code{id,priority}.
+\end{enumerate}
+
+\subsection{The six recipes of v5}
+The six recipes are confirmed winners of the random search in \cref{sec:proc-random}. All of them include
+\code{venue} and \code{numeric}; \cref{tab:recipes} lists their other blocks.
+\begin{table}[H]
+\centering
+\caption{The six recipes blended in v5, without the shared blocks \code{venue} and \code{numeric}}
+\label{tab:recipes}
+\scriptsize
+\begin{tabularx}{\linewidth}{lcXc}
+\toprule
+\textbf{Recipe} & \textbf{Head} & \textbf{Blocks with weight} & \textbf{$\Delta$ on new seeds} \\
+\midrule
+K36 & ridge:5 & title\_tfidf, char35 0.5, char\_wb 2-4, emb:bge 0.05, emb:e5base 0.03, knn:10, lsa:30 0.5, te\_auth, cite, rules:12 0.5, te\_vy & +0.0087\sig \\
+K19 & ridge:5 & title\_tfidf, char\_wb 2-4 0.5, authors\_hot 0.3, emb:bge 0.05, emb:e5base 0.03, emb:specter 0.05, emb:minilm 0.05, id\_nb:8 0.5, te\_vy, year\_oh & +0.0061\sig \\
+K32 & ridge:5 & title\_tfidf 0.5, authors\_hot 0.3, emb:bge 0.08, emb:e5base 0.05, lsa:30 0.5, id\_nb:8 0.5, cite, te\_vy & +0.0056\sig \\
+K38 & ridge:3 & title\_tfidf 0.5, char35, char\_wb 2-4, authors\_hot 0.3, emb:bge 0.05, emb:e5base 0.05, emb:specter 0.05, te\_auth, id\_nb:8 0.5, cite, te\_vy, year\_oh & +0.0056\sig \\
+K46 & ridge:3 & title\_tfidf 0.5, char35 0.5, char\_wb 2-4 0.5, authors\_hot 0.3, emb:bge 0.08, emb:specter 0.05, lsa:30 0.5, id\_nb:8 0.5, cite, te\_vy & +0.0056\sig \\
+K59 & ridge:3 & title\_tfidf 0.5, char\_wb 2-4 0.5, emb:bge 0.08, id\_nb:8 0.5, cite, rules:12 0.5 & +0.0045\sig \\
+\bottomrule
+\end{tabularx}
+
+\smallskip
+\begin{minipage}{\linewidth}\footnotesize
+$\Delta$ is the difference to the reference recipe on new seeds 100--107, with 8 seeds and 5 folds. A block without a
+weight has weight 1. The code is in \code{submissions/make\_submission\_v5.py}.
+\end{minipage}
+\end{table}
+
+\subsection{Reasons for this design}
+\begin{itemize}
+  \item \textbf{A linear model is sufficient.} Every LightGBM variant, including regression, classification and
+        LambdaRank, scored 0.011--0.029 lower than Ridge (\cref{sec:proc-gbm}). The data are sparse text with 2,494
+        samples and tens of thousands of n-gram columns.
+  \item \textbf{Dense blocks need small weights.} Under the shared Ridge penalty, a 384- or 768-dimensional embedding
+        block at full weight dominates the sparse TF-IDF features. BGE works best at weight 0.08, and SPECTER at weight
+        1.0 loses 0.017 (\cref{sec:proc-emb}).
+  \item \textbf{Many small blocks add up.} With $\alpha=5$, Ridge can combine many low-weight blocks, and the best
+        recipes from the random search have this form.
+  \item \textbf{Frozen embeddings with a linear head} are reported to be more stable than fine-tuning when only about a
+        thousand labeled examples are available~\cite{beyondfinetuning2020}. The fine-tuning results in
+        \cref{sec:proc-ft} agree with this report.
+\end{itemize}
+
+\subsection{Fine-tuned encoder (v6)}
+\label{sec:sol-ft}
+The script \code{finetune/finetune\_cv.py} fine-tunes \code{BAAI/bge-small-en-v1.5}~\cite{xiao2023cpack} on the
+training ratings with two heads. The regression head predicts $(y-1)/4$ with a mean squared error loss, and the second
+head predicts rating 1 with a binary cross-entropy loss. Training uses 5 epochs, a learning rate of $3\times10^{-5}$,
+a batch size of 16 and a maximum length of 48 tokens. The folds are the same as in the CV framework, so the
+out-of-fold predictions can be blended without leakage. These predictions enter the six Ridge recipes with weight
+0.25, both in the ordering and in the gate. Test predictions average the 5 fold models of each seed and then the 4
+seeds 0--3. The nested threshold of v6 is 0.425, which excludes 261 of the 596 papers.

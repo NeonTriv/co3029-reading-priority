@@ -1,0 +1,8 @@
+=== DƯ ĐỊA: thay từng phần bằng đáp án thật (Ridge alpha=3, loại nếu p1>=0.45) ===
+A  chọn mô hình  + xếp mô hình   : 0.5827   (Q=0.486, R=0.728)
+B  chọn hoàn hảo + xếp mô hình   : 0.7309   (+0.1482 so với A)  <- nếu loại nhãn 1 hoàn hảo
+C  chọn mô hình  + xếp hoàn hảo  : 0.6122   (+0.0295 so với A)  <- nếu xếp thứ tự hoàn hảo
+D  chọn hoàn hảo + xếp hoàn hảo  : 0.7580   (trần)
+
+AUC tách nhãn 1 khỏi nhãn>=2 (0,5 = đoán mò, 1,0 = hoàn hảo): 0.727 (std 0.013)
+Tương quan xếp hạng bên trong nhóm nhãn>=2 (Spearman): 0.423

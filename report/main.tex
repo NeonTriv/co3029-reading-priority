@@ -1,0 +1,102 @@
+% =============================================================================
+%  COURSE ASSIGNMENT REPORT — CO3029 Data Mining (Semester 261)
+%  Template: hcmut-report.cls + codespace.sty (same template as the DBMS and BDA&BI reports)
+%  Build: pdfLaTeX + BibTeX  →  latexmk -pdf -shell-escape main.tex
+%  Overleaf: Menu → Compiler = pdfLaTeX (codespace.sty loads minted, which needs shell-escape;
+%            Overleaf enables it by default)
+% =============================================================================
+\documentclass[a4paper,final]{hcmut-report}
+\usepackage{codespace}
+
+\usepackage{gensymb,textcomp}
+
+% Tables
+\usepackage{array,longtable,multicol,multirow,tabularx,makecell}
+\usepackage{enumitem}\setlist{nosep}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{caption,float,subcaption}
+\captionsetup{font=small,labelfont=bf}
+\usepackage[export]{adjustbox}
+\usepackage[nameinlink]{cleveref}
+\usepackage{url}
+\usepackage{amsmath,amsfonts}
+
+\usepackage{microtype}
+\usepackage[htt]{hyphenat}
+\setlength{\emergencystretch}{3em}
+\graphicspath{{graphics/}{figures/}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\sig}{$^{*}$}   % difference larger than 2 standard errors
+\newcommand{\fillin}[1]{\textbf{\textcolor{red}{[#1]}}} % to be filled in before submission
+
+\lstset{basicstyle=\ttfamily\small, backgroundcolor=\color{teal!10}, frame=none,
+        breaklines=true, columns=fullflexible, keywordstyle=\color{teal!70!black}\bfseries,
+        commentstyle=\color{gray}\itshape, stringstyle=\color{red!70!black}, showstringspaces=false}
+\AtBeginDocument{\counterwithin{lstlisting}{section}}
+
+% ---------------------------------------------------------------- Configuration
+\deptname{Faculty of Computer Science and Engineering}
+\coursename{Data Mining (CO3029)}
+\reporttype{Assignment Report}
+\title{\Large\bfseries Prioritizing What to Read Next:\\ Ranking Research Papers with Text Mining and Ensemble Regression}
+\instructor{&Vũ Ngọc Tú&}
+\classname{CC01}
+\stuname{%
+& \begin{tabular}[t]{@{}ll@{}}
+Đặng Trí Vương & 2353344
+\end{tabular}&
+}
+\reporttime{December 2026}
+
+\begin{document}
+\coverpage%
+
+\section*{Submission information}
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{lX}
+\toprule
+Kaggle team name & TheCommanderCat \\
+GitHub repository & \fillin{repository URL}, submitted commit: \fillin{commit hash} \\
+Final selected submissions & \code{submission\_v6\_ft.csv} (v6), \code{submission\_v5\_random6.csv} (v5), \code{submission\_v4\_embed9.csv} (v4) \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\clearpage
+\tableofcontents
+
+\clearpage
+\phantomsection
+\addcontentsline{toc}{section}{\listfigurename}
+\listoffigures
+
+\clearpage
+\phantomsection
+\addcontentsline{toc}{section}{\listtablename}
+\listoftables
+
+% From here on, every top-level section starts on a new page
+\let\oldsection\section
+\renewcommand{\section}{\clearpage\oldsection}
+
+\input{chapters/00_frontmatter}
+\input{chapters/01_introduction}
+\input{chapters/02_data}
+\input{chapters/03_insights}
+\input{chapters/04_process}
+\input{chapters/05_solution}
+\input{chapters/06_evaluation}
+\input{chapters/07_conclusion}
+
+\clearpage
+\phantomsection
+\addcontentsline{toc}{section}{References}
+\bibliographystyle{plain}
+\bibliography{references}
+
+\appendix
+\input{chapters/08_appendix}
+
+\end{document}

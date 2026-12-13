@@ -1,0 +1,18 @@
+Test.csv có bị bọc RTF không? True
+[train] số ô văn bản bị chỉnh sửa theo cột: {'title': 42, 'authors': 6}
+[test] số ô văn bản bị chỉnh sửa theo cột: {'title': 15, 'authors': 2}
+
+Số dòng train: 2494 (đề: 2494) | test: 596 (đề: 596) | Submission mẫu: 596
+id trùng trong train: 0 | trong test: 0
+id test == id Submission mẫu? True
+id vừa có ở train vừa có ở test (rò rỉ?): 0
+dòng test lệch cột: 0
+[train] thiếu authors: 192 | thiếu doi: 0 | thiếu year: 0
+[train] venue: {'iclp': 456, 'kr': 661, 'lpnmr': 116, 'cav': 657, 'lics': 604}
+[train] year min/max: 2016/2026
+[test] thiếu authors: 41 | thiếu doi: 0 | thiếu year: 0
+[test] venue: {'kr': 151, 'cav': 221, 'lics': 187, 'lpnmr': 37}
+[test] year min/max: 2016/2025
+[train] nhãn: {'1': 903, '2': 514, '3': 438, '4': 367, '5': 272}
+title test trùng y hệt title train: 0
+ký tự còn sót mã RTF hoặc HTML entity trong test: 0

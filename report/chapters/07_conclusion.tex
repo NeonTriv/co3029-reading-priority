@@ -1,0 +1,45 @@
+% ============================== CHAPTER 7 ==============================
+\section{Conclusion}
+\label{chap:conclusion}
+
+The solution combines title text, frozen sentence embeddings and a blend of Ridge models built from many small feature
+blocks, with an exclusion threshold chosen by nested CV. It raises the CV score from 0.5827 to 0.6278 and the Public
+score from 0.60602 to 0.66056 for v5. With a fine-tuned encoder, v6 reaches a Public score of 0.66759.
+
+\subsection{Findings}
+\begin{itemize}
+  \item \textbf{The information is in the title.} Most later improvements are worth a few thousandths. The largest
+        steps were character n-grams (+0.012), down-weighted embeddings (+0.016) and the blend of many small blocks
+        (+0.005).
+  \item \textbf{The exclusion decision matters more than the ordering.} The best threshold is around 0.50, and
+        recommending every paper costs 0.036.
+  \item \textbf{Complex models gave no gain.} LightGBM, LambdaRank, the ordinal model on its own and a separate binary
+        gate all scored at most as well as Ridge. Larger encoders scored at most as well as BGE-small.
+  \item \textbf{The course techniques play different roles.} Regression is the core model. Ordinal classification helps
+        inside a blend. Association rules explain the ratings but add almost nothing to the score. KMeans cluster labels
+        lose information compared with continuous representations.
+  \item \textbf{CV is more reliable than the leaderboard for small differences.} The Public score varies by about
+        $\pm 0.02$, so it served only to check the direction of CV.
+\end{itemize}
+
+\subsection{Limitations}
+\begin{itemize}
+  \item The ratings are subjective and noisy. The AUC for rating 1 against ratings 2--5 is about 0.73, so the practical
+        ceiling is far below the theoretical ceiling of 0.758.
+  \item The v5 recipes carry some selection bias, since 60 recipes were compared on the same 2,494 papers. The Public
+        score of v5 may be higher than its true quality.
+  \item Fine-tuning was tested with one encoder, BGE-small, on CPU with 4 seeds. Other encoders such as SPECTER and
+        E5-base, and more seeds, remain untested.
+  \item Some explanations, such as the benefit of character n-grams and of small embedding weights, are hypotheses that
+        were not tested separately.
+  \item The blocks \code{id\_nb} and \code{cite} are sensitive from a methodological point of view; v3 and v4 do not
+        use them.
+\end{itemize}
+
+\subsection{Future work}
+\begin{itemize}
+  \item Run a second random search with more recipes, again confirmed on new seeds before any submission.
+  \item Fine-tune other encoders with more seeds on a GPU and compare them with the same CV protocol. The large
+        embedding models prepared in \code{embed\_large.py} have not been run.
+  \item Learn thresholds per topic with enough data to avoid the noise observed with per-venue thresholds.
+\end{itemize}

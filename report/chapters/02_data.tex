@@ -1,0 +1,92 @@
+% ============================== CHAPTER 2 ==============================
+\section{Domain understanding and data analysis}
+\label{chap:data}
+
+The data are clean and contain no duplicates, but the venue distribution differs between training and test. The
+test set contains no paper from \code{iclp}, which has the highest ratings in training. The scripts for this chapter
+are \code{preprocessing/01\_clean\_data.py} and \code{experiments/02\_eda.py}.
+
+\subsection{Application domain}
+The papers come from five venues in logic, verification and knowledge representation: Computer Aided Verification
+(\code{cav}), Logic in Computer Science (\code{lics}), Principles of Knowledge Representation and Reasoning
+(\code{kr}), the International Conference on Logic Programming (\code{iclp}) and Logic Programming and Nonmonotonic
+Reasoning (\code{lpnmr}). The ratings express the preferences of one reader and are partly subjective. Two papers on
+similar topics can receive different ratings, which limits what any model can predict (\cref{sec:eval-errors}).
+
+\subsection{Data cleaning}
+The original \code{Test.csv} is wrapped in RTF markup. The cleaning script reads both files again and repairs 42
+title cells and 6 author cells in the training set, and 15 title cells and 2 author cells in the test set. After
+cleaning:
+\begin{itemize}
+  \item the training set has 2,494 rows and the test set 596 rows, matching \code{Submission.csv};
+  \item no \code{id} is duplicated, and no \code{id} appears in both sets;
+  \item no test title is identical to a training title, and no RTF code remains.
+\end{itemize}
+The script never modifies the original files. It writes \code{train\_clean.csv} and \code{test\_clean.csv} and logs
+every change in \code{cleaning\_log.txt}.
+
+\subsection{Ratings}
+The training set has 903 papers with rating 1 (36.2\%), 514 with rating 2 (20.6\%), 438 with rating 3 (17.6\%), 367
+with rating 4 (14.7\%) and 272 with rating 5 (10.9\%). Papers rated 2 or higher make up 63.8\% of training, and the
+mean gain is 0.359 (\cref{fig:eda-labels}). More than a third of the papers have rating 1, so excluding them
+correctly is central to the metric.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{eda_labels.png}
+\caption{Rating distribution in training (left), rating share by venue (middle) and by year (right)}
+\label{fig:eda-labels}
+\end{figure}
+
+\subsection{Venue}
+Ratings and test-set share both differ strongly between venues (\cref{tab:venue,fig:eda-traintest}).
+\begin{table}[H]
+\centering
+\caption{Ratings by venue and venue composition of the test set}
+\label{tab:venue}
+\small
+\begin{tabular}{lrrrrr}
+\toprule
+\textbf{Venue} & \textbf{Train papers} & \textbf{Mean rating} & \textbf{\% rating 1} & \textbf{\% rating 4--5} & \textbf{Test papers} \\
+\midrule
+cav   & 657 & 2.12 & 45.7\% & 17.2\% & 221 \\
+lics  & 604 & 1.94 & 47.7\% & 11.3\% & 187 \\
+kr    & 661 & 2.73 & 26.8\% & 33.0\% & 151 \\
+iclp  & 456 & 2.94 & 25.7\% & 40.8\% & 0 \\
+lpnmr & 116 & 3.14 & 18.1\% & 46.6\% & 37 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\code{cav} and \code{lics} make up 68.5\% of the test set and 50.6\% of training. The model must therefore perform
+well on the two venues with the most rating-1 papers. For this reason, every CV score in this report is computed only
+on validation papers outside \code{iclp} (\cref{sec:eval-protocol}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{eda_train_vs_test.png}
+\caption{Papers per venue (left) and title length in words (right) in training and test}
+\label{fig:eda-traintest}
+\end{figure}
+
+\subsection{Year, authors and titles}
+\begin{itemize}
+  \item \textbf{Year.} The mean rating rises from about 2.2 in 2016--2019 to about 2.5--2.7 in 2022--2025. The test set
+        covers the same years but contains more old papers: 93 test papers are from 2018 and 37 from 2025, while
+        training has 294 papers from 2025.
+  \item \textbf{Authors.} There are 4,240 distinct authors, and 520 of them appear at least three times. 69.8\% of test
+        papers share at least one author with training. Some authors are very consistent: one has a mean rating of
+        4.43 over 7 papers, and others have 1.00 over 5--6 papers. 192 training papers and 41 test papers have no
+        author.
+  \item \textbf{Title length.} Length is almost uncorrelated with the rating, with a Spearman correlation of
+        $-0.008$. The exception is very long titles of more than 14 words: 124 papers, of which 68.5\% have rating 1.
+  \item \textbf{Front matter.} Proceedings front matter always has rating 1: 56 of 56 titles containing
+        ``proceedings'' and 8 of 8 titles containing ``preface'' or ``editorial''. Workshop and competition reports
+        have rating 1 in 85\% of cases.
+\end{itemize}
+
+\subsection{Keywords and ratings}
+Among words that appear at least 15 times, the words with the highest mean rating are \emph{deep} (4.53),
+\emph{explainable} (4.29), \emph{neural} (4.22), \emph{answer} (4.06), \emph{set} (4.03) and \emph{asp} (3.81). The
+reader seems to prefer neuro-symbolic work and answer set programming. The error analysis in \cref{sec:eval-errors}
+suggests that theoretical work on description logics often receives low ratings. These observations make the title
+text the main source of features.

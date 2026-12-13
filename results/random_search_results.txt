@@ -1,0 +1,41 @@
+=== TÌM KIẾM NGẪU NHIÊN: 60 công thức, giai đoạn 1 = 5 seed x 5 fold (seed 0-4); so với REF = title_tfidf, venue, numeric, char35, emb:bge*0.08 ===
+d_score = trung bình của d_score@.45 và d_band
+
+rnd036  d_score=+0.0071  d_s045=+0.0065±0.0014  | venue, numeric, title_tfidf, char35*0.5, char:char_wb:2-4:3, emb:bge*0.05, emb:e5base*0.03, knn:10, lsa:30*0.5, te_auth, cite, rules:12*0.5, te_vy, @ridge:5
+rnd019  d_score=+0.0071  d_s045=+0.0077±0.0022  | venue, numeric, title_tfidf, char:char_wb:2-4:3*0.5, authors_hot*0.3, emb:bge*0.05, emb:e5base*0.03, emb:specter*0.05, emb:minilm*0.05, id_nb:8*0.5, te_vy, year_oh, @ridge:5
+rnd038  d_score=+0.0061  d_s045=+0.0061±0.0016  | venue, numeric, title_tfidf*0.5, char35, char:char_wb:2-4:3, authors_hot*0.3, emb:bge*0.05, emb:e5base*0.05, emb:specter*0.05, te_auth, id_nb:8*0.5, cite, te_vy, year_oh, @ridge:3
+rnd050  d_score=+0.0059  d_s045=+0.0061±0.0015  | venue, numeric, title_tfidf*0.5, char:char_wb:2-4:3, emb:bge*0.12, emb:e5base*0.05, rules:12*0.5, @ridge:5
+rnd046  d_score=+0.0052  d_s045=+0.0053±0.0016  | venue, numeric, title_tfidf*0.5, char35*0.5, char:char_wb:2-4:3*0.5, authors_hot*0.3, emb:bge*0.08, emb:specter*0.05, lsa:30*0.5, id_nb:8*0.5, cite, te_vy, @ridge:3
+rnd032  d_score=+0.0050  d_s045=+0.0054±0.0014  | venue, numeric, title_tfidf*0.5, authors_hot*0.3, emb:bge*0.08, emb:e5base*0.05, lsa:30*0.5, id_nb:8*0.5, cite, te_vy, @ridge:5
+rnd035  d_score=+0.0048  d_s045=+0.0044±0.0020  | venue, numeric, title_tfidf*0.5, char35*0.5, char:char_wb:2-4:3, emb:bge*0.12, emb:specter*0.05, knn:10, id_nb:8*0.5, cite, te_vy, year_oh, @ridge:5
+rnd059  d_score=+0.0048  d_s045=+0.0047±0.0007  | venue, numeric, title_tfidf*0.5, char:char_wb:2-4:3*0.5, emb:bge*0.08, id_nb:8*0.5, cite, rules:12*0.5, @ridge:3
+rnd043  d_score=+0.0047  d_s045=+0.0043±0.0021  | venue, numeric, title_tfidf, char:char_wb:2-4:3, emb:bge*0.05, emb:e5base*0.05, emb:specter*0.07, cite, @ridge:5
+rnd047  d_score=+0.0046  d_s045=+0.0040±0.0024  | venue, numeric, title_tfidf, char35*0.5, char:char_wb:2-4:3, emb:bge*0.08, emb:e5base*0.05, emb:minilm*0.05, @ridge:5
+rnd037  d_score=+0.0043  d_s045=+0.0049±0.0015  | venue, numeric, title_tfidf*0.5, char35, char:char_wb:2-4:3, authors_hot*0.3, emb:bge*0.05, lsa:30*0.5, te_vy, @ridge:5
+rnd007  d_score=+0.0040  d_s045=+0.0043±0.0021  | venue, numeric, title_tfidf*0.5, char35*0.5, authors_hot*0.3, emb:bge*0.05, emb:e5base*0.05, emb:specter*0.07, cite, @ridge:5
+rnd052  d_score=+0.0036  d_s045=+0.0031±0.0026  | venue, numeric, title_tfidf*0.5, char:char_wb:2-4:3*0.5, authors_hot*0.3, emb:bge*0.12, emb:e5base*0.05, id_nb:8*0.5, cite, te_vy, year_oh, @ridge:5
+rnd033  d_score=+0.0035  d_s045=+0.0028±0.0020  | venue, numeric, title_tfidf, char:char_wb:2-4:3*0.5, emb:bge*0.05, emb:e5base*0.03, emb:specter*0.07, id_nb:8*0.5, @ridge:3
+rnd013  d_score=+0.0035  d_s045=+0.0025±0.0010  | venue, numeric, title_tfidf*0.5, char35, emb:bge*0.08, emb:minilm*0.05, lsa:30*0.5, id_nb:8*0.5, rules:12*0.5, @ridge:3
+
+phân bố d_score của 60 công thức: TB +0.0004, trung vị +0.0008, tốt nhất +0.0071, kém nhất -0.0318
+
+=== XÁC NHẬN trên seed MỚI (100-107, 8 seed x 5 fold) cho top 8 của giai đoạn 1 ===
+công thức                              score@.45     d_score@.45          d_band           d_AUC           d_rho         d_order
+REF                                       0.6165               —               —               —               —               —
+rnd036                                    0.6252 +0.0087±0.0012* +0.0086±0.0006* +0.0217±0.0006* +0.0030±0.0015* +0.0019±0.0001*
+rnd019                                    0.6226 +0.0061±0.0015* +0.0063±0.0006* +0.0189±0.0012* +0.0210±0.0018* +0.0026±0.0001*
+rnd038                                    0.6220 +0.0056±0.0013* +0.0064±0.0008* +0.0207±0.0006* -0.0104±0.0019* +0.0017±0.0003*
+rnd050                                    0.6196 +0.0031±0.0012* +0.0039±0.0005* +0.0101±0.0005* +0.0105±0.0016* +0.0015±0.0001*
+rnd046                                    0.6221 +0.0056±0.0012* +0.0053±0.0007* +0.0112±0.0011* +0.0110±0.0019* +0.0018±0.0001*
+rnd032                                    0.6220 +0.0056±0.0013* +0.0055±0.0006* +0.0166±0.0005* +0.0147±0.0015* +0.0025±0.0001*
+rnd035                                    0.6196 +0.0031±0.0015* +0.0033±0.0009* +0.0079±0.0012* +0.0077±0.0018* +0.0014±0.0002*
+rnd059                                    0.6209 +0.0045±0.0009* +0.0050±0.0008* +0.0101±0.0008* +0.0134±0.0012* +0.0014±0.0002*
+
+rnd036: venue, numeric, title_tfidf, char35*0.5, char:char_wb:2-4:3, emb:bge*0.05, emb:e5base*0.03, knn:10, lsa:30*0.5, te_auth, cite, rules:12*0.5, te_vy, @ridge:5
+rnd019: venue, numeric, title_tfidf, char:char_wb:2-4:3*0.5, authors_hot*0.3, emb:bge*0.05, emb:e5base*0.03, emb:specter*0.05, emb:minilm*0.05, id_nb:8*0.5, te_vy, year_oh, @ridge:5
+rnd038: venue, numeric, title_tfidf*0.5, char35, char:char_wb:2-4:3, authors_hot*0.3, emb:bge*0.05, emb:e5base*0.05, emb:specter*0.05, te_auth, id_nb:8*0.5, cite, te_vy, year_oh, @ridge:3
+rnd050: venue, numeric, title_tfidf*0.5, char:char_wb:2-4:3, emb:bge*0.12, emb:e5base*0.05, rules:12*0.5, @ridge:5
+rnd046: venue, numeric, title_tfidf*0.5, char35*0.5, char:char_wb:2-4:3*0.5, authors_hot*0.3, emb:bge*0.08, emb:specter*0.05, lsa:30*0.5, id_nb:8*0.5, cite, te_vy, @ridge:3
+rnd032: venue, numeric, title_tfidf*0.5, authors_hot*0.3, emb:bge*0.08, emb:e5base*0.05, lsa:30*0.5, id_nb:8*0.5, cite, te_vy, @ridge:5
+rnd035: venue, numeric, title_tfidf*0.5, char35*0.5, char:char_wb:2-4:3, emb:bge*0.12, emb:specter*0.05, knn:10, id_nb:8*0.5, cite, te_vy, year_oh, @ridge:5
+rnd059: venue, numeric, title_tfidf*0.5, char:char_wb:2-4:3*0.5, emb:bge*0.08, id_nb:8*0.5, cite, rules:12*0.5, @ridge:3

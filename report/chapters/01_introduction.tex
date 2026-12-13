@@ -1,0 +1,97 @@
+% ============================== CHAPTER 1 ==============================
+\section{Introduction and problem formulation}
+\label{chap:intro}
+
+\subsection{Context}
+Researchers have limited reading time, and a useful reading list must answer two questions: which papers are worth
+reading, and which of them to read first. The competition \emph{Assignment Data Mining -- 261} frames this as a
+prediction task. Given the ratings a reader has already given to a set of papers, the model recommends what to read
+next in a new collection.
+
+\subsection{Data and required output}
+\begin{itemize}
+  \item \textbf{Training set:} 2,494 papers with a rating from 1 to 5. A higher rating means a higher reading
+        priority, and rating 1 means that the paper should not be read.
+  \item \textbf{Test set:} 596 papers with hidden ratings, split into a Public set and a Private set of 298 papers
+        each. The final ranking uses the Private set.
+  \item \textbf{Metadata:} \code{id}, title, venue, publication year, authors and DOI. The data contain no abstract or
+        full text.
+  \item \textbf{Submission:} a CSV file with columns \code{id,priority} and one row per test paper. A priority of 0
+        excludes the paper. The evaluator sorts the remaining papers by descending priority and breaks ties by
+        ascending \code{id} compared as text.
+\end{itemize}
+
+\subsection{Evaluation metric}
+For a recommended paper at reading position $r$ with hidden rating $y_r$, the competition defines a gain and a
+position weight:
+\begin{equation}
+  g_r = \frac{y_r - 1}{4}, \qquad w_r = \frac{1}{\log_2(r+1)} .
+\end{equation}
+Relevance $Q$ is the position-weighted average gain over the $m$ recommended papers. Coverage $R$ is the recall of
+papers rated 2--5:
+\begin{equation}
+  Q = \frac{\sum_{r=1}^{m} w_r g_r}{\sum_{r=1}^{m} w_r}, \qquad
+  R = \frac{\#\{\text{recommended papers with } y > 1\}}{\#\{\text{papers with } y > 1 \text{ in the split}\}}, \qquad
+  \text{Score} = \frac{2QR}{Q+R}.
+\end{equation}
+
+\paragraph{Consequences for the design.} The two components pull in opposite directions. A recommended paper with
+rating 1 has zero gain but still adds its weight to the denominator of $Q$. Keeping more papers therefore raises $R$
+and lowers $Q$, and excluding more papers does the opposite. The problem splits into two decisions:
+\begin{enumerate}
+  \item an \textbf{ordering} of the papers, where only the order of the predicted values matters;
+  \item an \textbf{exclusion threshold} that decides which papers receive priority 0.
+\end{enumerate}
+\Cref{chap:insights} shows that the second decision limits the score most.
+
+\subsection{Course requirements}
+The solution must use at least one technique taught in the course: classification, regression, clustering, or
+itemset-based recommendation~\cite{han2011datamining}. This solution uses all four:
+\begin{itemize}
+  \item \textbf{Regression:} Ridge regression on the rating is the core model of every submission.
+  \item \textbf{Classification:} an ordinal logistic regression model and a logistic classifier for rating 1
+        (\cref{sec:proc-gate}). The ordinal model is part of the v2--v4 ensembles.
+  \item \textbf{Clustering:} KMeans clusters of the title representation, used as features
+        (\cref{sec:proc-cluster}).
+  \item \textbf{Frequent itemsets and association rules:} rules mined from title keywords. They explain the ratings
+        and serve as a feature in some final recipes (\cref{sec:insight-rules}).
+\end{itemize}
+The assignment grade combines 60\% Private leaderboard ranking and 40\% report. The report follows the order
+requested by the course: domain understanding and data analysis in \cref{chap:intro,chap:data}, insights in
+\cref{chap:insights}, the experimental process in \cref{chap:process}, solution design in \cref{chap:solution},
+evaluation and error analysis in \cref{chap:evaluation}, and conclusions in \cref{chap:conclusion}. The appendix
+explains how to reproduce the submissions.
+
+\subsection{Summary of results}
+\begin{table}[H]
+\centering
+\caption{Submissions with their nested cross-validation (CV) score and Public leaderboard score}
+\label{tab:summary}
+\small
+\begin{tabularx}{\linewidth}{l>{\raggedright\arraybackslash}Xcc}
+\toprule
+\textbf{Version} & \textbf{Main content} & \textbf{CV (nested)} & \textbf{Public} \\
+\midrule
+v1 & Ridge with title TF-IDF, the baseline & 0.5827 & 0.60602 \\
+v2 & Blend of 3 models: Ridge, a Ridge variant, ordinal logistic regression & 0.6037 & 0.61913 \\
+v3 & v2 with frozen BGE and SPECTER embeddings at small weights & 0.6199 & 0.64313 \\
+v4 & Blend of 9 models with embeddings & 0.6235 & 0.64107 \\
+v5 & Blend of 6 Ridge recipes chosen by random search & 0.6278 & 0.66056 \\
+v6 & v5 with a fine-tuned BGE-small, 4 seeds, weight 0.25 & 0.6326$^{a}$ & \textbf{0.66759} \\
+\midrule
+\multicolumn{4}{l}{\emph{Control submissions}} \\
+Constant & Every paper with priority 1 & -- & 0.53829 \\
+v6 seed 3 & One fine-tuning seed, 5 epochs / 8 epochs & -- & 0.66124 / 0.65668 \\
+v6 gate & v6 with a different fine-tuning weight in the gate & -- & 0.66405 \\
+v6 venue & v6 with one threshold per venue & -- & 0.66617 \\
+\bottomrule
+\end{tabularx}
+
+\smallskip
+\begin{minipage}{\linewidth}\footnotesize
+CV uses 5 folds and scores only papers outside the venue \code{iclp}, which does not appear in the test set. The
+exclusion threshold is chosen by nested CV. Versions v1--v5 were measured on different seed sets, see
+\cref{chap:evaluation}. $^{a}$Measured on seeds 0--3, where v5 scores 0.6275. The class baseline on
+the leaderboard is 0.60953 and the best Public score at the time of writing is 0.68281.
+\end{minipage}
+\end{table}

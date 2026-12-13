@@ -1,0 +1,57 @@
+"""
+make_submission_v2.py - Tạo file nộp cho ứng viên cuối R+R2+O (không dùng tiêu đề test để học đặc trưng).
+Quy trình: (1) huấn luyện 3 thành viên trên TOÀN BỘ train; (2) dự đoán test; (3) thứ tự = trung bình hạng phần trăm, gate = trung bình p1;
+(4) ngưỡng t* chọn bằng CV 5-fold x 2 lần lặp trên train (chỉ chấm paper không-iclp, làm mượt 3 ô); (5) p1 >= t* -> priority 0.
+Chạy: python3 -I make_submission_v2.py <thư_mục_csv> <thư_mục_ghi>      (seed cố định, kết quả lặp lại được)
+"""
+import sys, os, warnings; warnings.filterwarnings("ignore")
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import numpy as np, pandas as pd, scipy.sparse as sp
+from scipy.stats import rankdata
+from sklearn.model_selection import StratifiedKFold
+import lego_lab as L
+
+DATA, OUT = sys.argv[1], sys.argv[2]
+tr, te = L.load_data(DATA); full = pd.concat([tr, te.assign(Label=1)], ignore_index=True)    # nhãn giả của test chỉ để ghép bảng; KHÔNG dùng khi huấn luyện
+ctx = L.Context(full, full.iloc[:0]); ctx.y = np.concatenate([tr.Label.values, np.ones(len(te), int)])
+ctx.te = te                                                                                   # (các mảnh dùng ở đây chỉ học từ dòng huấn luyện)
+REF = ["title_tfidf", "venue", "numeric", "char35"]
+MEMBERS = {"R": (REF, "ridge:3"), "O": (REF, "ordinal:2"),
+           "R2": (["title_tfidf*0.5", "venue", "numeric", "char:char_wb:2-4:3", "authors_hot*0.3"], "ridge:3")}
+heads = {h: L.make_head(h) for h in {v[1] for v in MEMBERS.values()}}
+pct = lambda v: rankdata(v) / len(v)
+def members_pred(a, b):
+    cache = {}
+    def get(s):
+        if s not in cache: cache[s] = L.make_block(s).build(ctx, a, b)
+        return cache[s]
+    out = {}
+    for n, (bl, h) in MEMBERS.items():
+        Xa = sp.hstack([get(s)[0] for s in bl]).tocsr(); Xb = sp.hstack([get(s)[1] for s in bl]).tocsr()
+        g, p1 = heads[h](Xa, ctx.y[a], Xb); out[n] = (g, p1)
+    return out
+def blend(pred, idx=None):
+    sel = (lambda v: v) if idx is None else (lambda v: v[idx])
+    return np.mean([pct(sel(pred[m][0])) for m in pred], 0), np.mean([sel(pred[m][1]) for m in pred], 0)
+
+n = len(tr); idx_tr = np.arange(n); idx_te = np.arange(n, len(full))
+GRID = np.round(np.arange(0.25, 0.751, 0.025), 3); curves = []
+strat = tr.venue + "_" + tr.Label.astype(str)
+for rep in range(2):
+    G = {m: np.zeros(n) for m in MEMBERS}; P = {m: np.zeros(n) for m in MEMBERS}
+    for ia, ib in StratifiedKFold(5, shuffle=True, random_state=200 + rep).split(tr, strat):
+        pr = members_pred(idx_tr[ia], idx_tr[ib])
+        for m in MEMBERS: G[m][ib], P[m][ib] = pr[m]
+    mo = np.where(tr.venue.values != "iclp")[0]; g, p1 = blend({m: (G[m], P[m]) for m in MEMBERS}, mo)
+    curves.append([L.competition_score(tr.id.values[mo], np.where(p1 >= t, 0.0, g * 10 + 1e-3), tr.Label.values[mo])[2] for t in GRID])
+cur = np.mean(curves, 0); sm = np.convolve(np.pad(cur, 1, mode="edge"), np.ones(3) / 3, mode="valid"); t_star = float(GRID[int(np.argmax(sm))])
+print("đường điểm theo ngưỡng (OOF, không-iclp):", dict(zip(GRID, cur.round(4)))); print("t* =", t_star)
+
+pred = members_pred(idx_tr, idx_te); g, p1 = blend(pred)
+pri = np.where(p1 >= t_star, 0.0, g * 10 + 1e-3)
+sub = pd.DataFrame({"id": te.id.values, "priority": pri})
+assert len(sub) == 596 and sub.id.is_unique and np.isfinite(sub.priority).all()
+sub.to_csv(f"{OUT}/submission_v2_blend.csv", index=False)
+pd.DataFrame({"id": te.id.values, "priority": 1}).to_csv(f"{OUT}/submission_anchor_constant.csv", index=False)
+print(f"đã ghi submission_v2_blend.csv: {len(sub)} dòng, {(pri == 0).sum()} bài priority 0 ({(pri == 0).mean():.1%}), {(pri > 0).sum()} bài được đề xuất")
+print("tỉ lệ loại theo venue:", pd.Series(pri == 0).groupby(te.venue.values).mean().round(3).to_dict())

@@ -1,0 +1,23 @@
+% ============================== ABSTRACT ==============================
+\section*{Abstract}
+\addcontentsline{toc}{section}{Abstract}
+This report describes an individual solution to the Kaggle competition \emph{Assignment Data Mining -- 261}.
+The task is to assign a reading priority to 596 research papers, using 2,494 training papers rated from 1 to 5
+and only their metadata: title, venue, year, authors and DOI. The score is the harmonic mean of a
+position-weighted relevance $Q$ and the coverage $R$ of papers rated 2--5, so a solution must decide which papers
+to exclude and in which order to read the rest.
+
+A headroom analysis shows that a perfect exclusion decision would add 0.148 to the baseline score, while a
+perfect ordering would add 0.030. Exploratory analysis and more than twenty controlled experiments show that the
+title carries almost all of the signal. Venue, year, authors, clustering, association rules, abstracts and
+citation counts add little once the title is modeled.
+
+The final system blends six Ridge regression models. Each model combines several low-weight feature blocks:
+word and character TF-IDF, frozen sentence embeddings, neighbor labels and rule features. The exclusion threshold
+is chosen by nested cross-validation. Version v6 also blends a fine-tuned BGE-small encoder. The nested
+cross-validation score improves from 0.5827 for the baseline to 0.6278 for v5 and 0.6326 for v6. The Public
+leaderboard score improves from 0.60602 to 0.66056 for v5 and 0.66759 for v6. A resampling study estimates the
+standard deviation of a 298-paper Public score at about 0.02, so model selection relies on cross-validation.
+
+\noindent\textbf{Keywords:} Data Mining, Learning to Rank, Text Mining, TF-IDF, Sentence Embeddings,
+Ridge Regression, Ensemble, Nested Cross-Validation, Association Rules, Clustering.

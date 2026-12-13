@@ -1,0 +1,109 @@
+% ============================== APPENDIX ==============================
+\section{Reproduction, environment and external resources}
+\label{chap:appendix}
+
+\subsection{Repository layout}
+\begin{terminalbox}[Repository structure]
+\footnotesize
+\begin{verbatim}
+reproduce.py     one-command rebuild of v4, v5, v6
+lego_lab.py      library: feature pieces (@register), heads, scoring, CV
+run_lab.py       run one recipe / comparison from the command line
+preprocessing/   cleaning, embeddings, external DOI metadata (steps 1-3)
+finetune/        fine-tuning of the sentence encoder (step 4)
+experiments/     one script per table or conclusion of this report
+submissions/     scripts that generate each submission (v2 ... v6c)
+results/         saved outputs (txt/csv) of every experiment
+artifacts/       frozen embeddings, DOI metadata, fine-tune predictions
+submitted/       the CSV files submitted to Kaggle
+data/            train.csv, Test.csv, Submission.csv (not committed)
+\end{verbatim}
+\end{terminalbox}
+
+\subsection{Environment}
+\begin{itemize}
+  \item \textbf{Ridge / CV / blending:} Python 3.13.18, numpy 2.5.3, pandas 3.0.5, scipy 1.18.1, scikit-learn
+        1.9.1~\cite{pedregosa2011sklearn}, lightgbm 4.7.0 (\code{requirements.txt}).
+  \item \textbf{Embeddings and fine-tuning:} torch 2.8.0, transformers 5.5.0, sentence-transformers 6.2.0,
+        tokenizers 0.22.2, huggingface\_hub 1.33.0, numpy 2.4.2, pandas 2.3.3, scipy 1.17.1, scikit-learn 1.8.0.
+  \item \textbf{Hardware:} Intel Core i5-12400F (6 cores / 12 threads), 32 GB DDR4-3200, NVIDIA RTX 5050,
+        Windows. Fine-tuning BGE-small on CPU takes about 35 minutes per seed (5 folds $\times$ 5 epochs).
+  \item \textbf{Seeds:} screening 0--4; confirmation 100--107; final evaluation of v5 100--104 (inner loop
+        \code{random\_state = 500 + seed}); v4 threshold check 300--305; fine-tuning 0--3. Everything else is fixed
+        in the code, so results are repeatable.
+\end{itemize}
+
+\subsection{Reproduction steps}
+The repository contains a one-command reproduction script. After downloading \code{train.csv}, \code{Test.csv} and
+\code{Submission.csv} from the competition page into \code{data/}:
+\begin{terminalbox}[Rebuild the three final submissions]
+\footnotesize
+\begin{verbatim}
+pip install -r requirements.txt
+python reproduce.py
+\end{verbatim}
+\end{terminalbox}
+The script cleans the data, rebuilds v4, v5 and v6 into \code{outputs/} and compares each file with the file submitted
+to Kaggle. It uses the frozen inputs in \code{artifacts/}: the title embeddings, the DOI metadata and the predictions of
+the fine-tuned BGE-small. The run takes about 5 minutes on a laptop CPU and needs no internet access or GPU.
+
+\begin{table}[H]
+\centering
+\caption{Rebuilt submissions compared with the submitted files}
+\label{tab:md5}
+\footnotesize
+\begin{tabular}{llll}
+\toprule
+\textbf{Version} & \textbf{MD5 of the submitted file} & \textbf{Excluded set (Linux)} & \textbf{Same position (Linux)} \\
+\midrule
+v4 & \code{9f1a4407a13031856a2067c1b9af1fde} & identical & 322 of 332 \\
+v5 & \code{9f38dc23d772ffa15180dfbc3f72c577} & identical & 339 of 357 \\
+v6 & \code{4f7460cb40620bc32c37da771b74889c} & identical & 331 of 335 \\
+\bottomrule
+\end{tabular}
+\end{table}
+On the original Windows machine, the rebuilt files are byte-identical to the submitted files. On Linux, floating-point
+differences in the linear algebra libraries change a few priorities in the fourth decimal place and swap a few
+neighboring papers; the Spearman correlation with the submitted priorities is 1.000000 and the excluded set is identical.
+
+To rebuild the frozen inputs from scratch, the scripts in \code{preprocessing/} compute the embeddings and fetch the
+DOI metadata, and the scripts in \code{finetune/} fine-tune BGE-small (about 35 minutes per seed on CPU). The commands
+are listed in the repository README. Control submissions are built with \code{make\_submission\_v6b.py} and
+\code{make\_submission\_v6c.py}.
+
+\subsection{Reproducibility levels}
+\begin{table}[H]
+\centering
+\caption{What can be reproduced and how}
+\label{tab:repro}
+\small
+\begin{tabularx}{\linewidth}{lX}
+\toprule
+\textbf{Level} & \textbf{Covers} \\
+\midrule
+One command (\code{reproduce.py}) & v4, v5, v6 from the frozen artifacts \\
+Full (MD5 match on the original machine) & v4, v5, v6, v6 with per-venue thresholds \\
+Re-run step by step with a script & EDA, baseline, headroom, leaderboard noise, H1--H5, H8, H3, H9, H10, random search, v3--v5 candidates, direction A, v4 threshold, epoch comparison \\
+Saved results only (run with \code{run\_lab.py}) & H7 (LightGBM), H11, H12--H15, H16--H20 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+Any experiment can be re-run with \code{python3 -I experiments/<script>.py D OUT} (see the docstring at the top of
+each file); the saved outputs of every experiment are in \code{results/} and \code{results/lab\_log.csv}.
+
+\subsection{External models and data}
+\begin{table}[H]
+\centering
+\caption{Pre-trained models and external data used}
+\label{tab:external}
+\small
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{5cm}>{\raggedright\arraybackslash}p{4.2cm}X}
+\toprule
+\textbf{Source} & \textbf{Used for} & \textbf{Disclosure} \\
+\midrule
+SPECTER~\cite{cohan2020specter}, all-MiniLM-L6-v2~\cite{wang2020minilm,reimers2019sbert}, BGE-small~\cite{xiao2023cpack}, E5-base~\cite{wang2022e5}; BGE-base, MPNet, GTE-base tried but not used in v5 & Frozen title embeddings, L2-normalized; BGE-small also fine-tuned for v6 & Pre-trained models; test titles are encoded without labels \\
+OpenAlex~\cite{priem2022openalex}, Semantic Scholar~\cite{kinney2023semantic} (by DOI) & Citation and reference counts; abstracts (tested, not used in v5) & Public data; covers about 70\% of the papers \\
+Test titles & LSA, kNN, KMeans (unsupervised) & No test labels used \\
+\bottomrule
+\end{tabularx}
+\end{table}

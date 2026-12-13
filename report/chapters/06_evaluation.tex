@@ -1,0 +1,121 @@
+% ============================== CHAPTER 6 ==============================
+\section{Evaluation, error analysis and leakage control}
+\label{chap:evaluation}
+
+The Public scores of v5 and v6 are 0.66056 and 0.66759. The noise of a 298-paper split is about $\pm 0.02$, and the
+Public gain from v4 to v5 is +0.0195 while CV predicts +0.005. Part of the Public gain is therefore probably luck, and
+the Public score is a weak estimate of the true quality of a model.
+
+\subsection{Evaluation protocol}
+\label{sec:eval-protocol}
+\begin{itemize}
+  \item \textbf{Cross-validation:} 5 folds repeated over many seeds, stratified by venue and rating. Only validation
+        papers outside \code{iclp} are scored, so that the venue mix matches the test set.
+  \item \textbf{Paired comparison:} candidates are compared on the same folds, and a difference counts as real when it
+        exceeds two standard errors across seeds. This standard error measures the variation caused by fold splitting.
+        It does not include the uncertainty of new papers, so the true uncertainty is larger.
+  \item \textbf{Leakage control:} every learned step, including TF-IDF, encodings, kNN, rules and the threshold, uses
+        only the training rows of the fold. Nested CV chooses the threshold. The nested estimate of 0.6013 is 0.005
+        below the oracle estimate of 0.6059, which measures the bias that nesting removes.
+  \item \textbf{New seeds for the final choice:} v5 was selected from 60 random recipes on seeds 0--4 and evaluated again
+        on seeds 100--104. Both evaluations use the same 2,494 papers, so some selection bias remains.
+  \item \textbf{Scoring code:} \code{lego\_lab.competition\_score(ids, priority, y)} implements the competition metric,
+        including tie-breaking by \code{id} as text, and returns $Q$, $R$ and the score.
+\end{itemize}
+
+\subsection{CV results by version}
+\begin{table}[H]
+\centering
+\caption{Nested CV score of each version}
+\label{tab:eval-cv}
+\small
+\begin{tabularx}{\linewidth}{Xcl}
+\toprule
+\textbf{Model} & \textbf{CV (nested)} & \textbf{Note} \\
+\midrule
+Ridge reference R & 0.6007 & seeds 0--4 \\
+v2: R, R2 and ordinal logistic & 0.6037 & $+0.0031$\sig\ vs R \\
+v3: blend of 4 models with embeddings & 0.6199 & $+0.0193$\sig\ vs R \\
+v4: blend of 9 models & 0.6235 & $+0.0035$\sig\ vs v3 \\
+v5: 6 random-search recipes, seeds 100--104 & 0.6278 & $+0.0052$\sig\ vs v4 (0.6225) \\
+v6: v5 with fine-tuned BGE-small, seeds 0--3 & 0.6326 & $+0.0051$ vs v5 (0.6275) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Leaderboard variability}
+For this analysis, 3,000 random subsets of 298 papers were drawn from the out-of-fold predictions of the baseline,
+with the venue mix of the test set. The scores have a mean of 0.576, a standard deviation of 0.021 and a 90\% range of 0.541--0.609. When two
+models are compared on the same subset, the standard deviation of their difference is about 0.013. For example, the
+baseline with exclusion beats the version without exclusion in 97.8\% of the subsets, although the true difference
+is 0.027. The Public score is 0.015--0.023 above CV for every submission. The order v1 $<$ v2 $<$ v3 agrees with CV,
+while the changes for v4 ($-0.002$ vs v3) and v5 ($+0.0195$ vs v4) lie within the noise. In practice, the leaderboard
+served to check that CV has no large bias, and CV served to choose between models that differ by a few thousandths.
+
+The constant submission, with priority 1 for every paper, scores 0.53829 on the Public set. It recommends every paper
+in \code{id} order and serves as a reference point for the gap between CV and the leaderboard.
+
+\subsection{Experiments after v5}
+\label{sec:eval-post}
+Each question in \cref{tab:eval-post} was answered with CV.
+\begin{table}[H]
+\centering
+\caption{Experiments after v5: fine-tuning, gate weight and thresholds}
+\label{tab:eval-post}
+\small
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{4.4cm}X}
+\toprule
+\textbf{Question} & \textbf{Result} & \textbf{Conclusion} \\
+\midrule
+Fine-tuned BGE-small alone vs the six Ridge recipes, 3 seeds & 0.619--0.621 vs 0.623--0.634 & Similar \\
+Fine-tuned model blended at weight 0.25, 4 seeds, nested threshold & $+0.0051$, standard deviation 0.0054 across seeds; seeds 1 and 2 only $+0.0004$ and $+0.0007$ & Small gain within the noise \\
+Number of fine-tuning epochs: 2, 3, 5, 8; seed 3, threshold 0.50 & $+0.0074$, $+0.0114$, $+0.0067$, $+0.0101$ vs Ridge & No clear trend; 8 epochs do not hurt in the blend \\
+Public score with 5 vs 8 epochs, 1 seed & 0.66124 vs 0.65668 & The difference of $-0.0046$ is below the paired noise of 0.013 and has the opposite sign to CV \\
+Higher fine-tuning weight in the gate, from 0.25 to 1.0 & From $+0.0051$ to $-0.0049$ vs v5 & The gate gets worse as it relies more on fine-tuning \\
+One threshold per venue & $-0.0041$ for v5; $+0.0049$ for v6, equal to the global threshold & No gain over a global threshold \\
+Is the v4 threshold of 0.45 too high? 6 new seeds & Peak at 0.475 (0.6115) vs 0.45 (0.6101) & The difference of 0.0014 is below 0.002, so v4 stays unchanged \\
+\bottomrule
+\end{tabularx}
+\end{table}
+The Public score of v6 is about 0.007 above v5. CV predicts a gain of 0.003 to 0.005 in the same direction, and the
+difference is within the $\pm 0.02$ noise. The v6 procedure was fixed and validated with CV before it was submitted.
+
+\subsection{Final submission choice}
+The three submissions selected for the Private leaderboard are v6, v5 and v4. v6 has the highest nested CV score. v5 has the highest nested CV score
+among models without fine-tuning, and its gain is confirmed on new seeds. v4 is a separate ensemble that does not come
+from the random search, so it reduces the risk that v5 and v6 overfit the recipe search.
+
+\subsection{Error analysis}
+\label{sec:eval-errors}
+\begin{itemize}
+  \item \textbf{Predicted worthwhile but rated 1:} mostly theoretical papers on description logics such as DL-Lite and
+        $\mathcal{ELHI}$, ontologies and probabilistic verification. Their titles share words with well-rated papers.
+  \item \textbf{Predicted poor but rated 4--5:} a mix of tool papers, such as Peregrine and BigraphER, and theory
+        papers, such as Higher Lenses and Duality in Computer Science. There is no clear pattern; these ratings probably
+        reflect personal preferences that the metadata do not reveal.
+  \item \textbf{The gate limits the score:} the AUC for separating rating 1 from ratings 2--5 stays around 0.73 for every
+        classifier we tried, and the logistic gate of H1 reaches 0.70--0.71. The limit comes from the information in the
+        features.
+\end{itemize}
+
+\subsection{Leakage and disclosed choices}
+\label{sec:eval-leakage}
+\begin{table}[H]
+\centering
+\caption{Potential leakage and how each issue is handled}
+\label{tab:leakage}
+\small
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{3.6cm}X}
+\toprule
+\textbf{Issue} & \textbf{Severity} & \textbf{Handling} \\
+\midrule
+LSA, kNN, KMeans clusters and embeddings use the test titles without labels & Unsupervised, must be disclosed & Disclosed here; the embedding \code{StandardScaler} is fit on training only \\
+\code{id\_nb} uses the ratings of papers with neighboring IDs in the same venue and year & IDs are metadata and may look like leakage & Only training labels are used, with leave-one-out, and no test label is inferred. The gain is +0.0003 to +0.0012. The block appears in 5 of the 6 v5 recipes \\
+\code{cite} uses OpenAlex and Semantic Scholar data through the DOI & Public external data, must be cited & Cited in the appendix \\
+The validation rows exclude \code{iclp} because the test set has no \code{iclp} & Uses the venue distribution of the test set, no labels & Disclosed here \\
+Test labels & Not used & No manual labeling and no inference of hidden labels from the Public score, as the rules require \\
+\bottomrule
+\end{tabularx}
+\end{table}
+v3 and v4 use neither \code{cite} nor \code{id\_nb}. They can replace v5 and v6 if these blocks are judged
+inappropriate.

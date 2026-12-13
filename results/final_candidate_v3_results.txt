@@ -1,0 +1,9 @@
+=== CÔNG THỨC CUỐI ỨNG VIÊN: gộp + ngưỡng nested (5 seed x 5 fold) ===
+R = ridge:3 trên REF; O = ordinal logistic; R2 = ridge char 2-4 + word x0,5 + authors x0,3; thêm b = + embedding BGE x0,08; s = + embedding SPECTER x0,07
+ứng viên        nested (điểm chính)           d vs R  ngưỡng cố định 0,50   oracle  t* TB
+R (nền)                      0.6007                —               0.6012   0.6052  0.493
+v2 = R+R2+O                  0.6037  +0.0031±0.0011*               0.6037   0.6078  0.472
+Rb                           0.6160  +0.0153±0.0014*               0.6174   0.6216  0.505
+Rb+Rs                        0.6182  +0.0175±0.0024*               0.6194   0.6225  0.501
+Rb+R2b+Ob                    0.6192  +0.0185±0.0021*               0.6192   0.6228  0.480
+Rb+Rs+R2b+Ob                 0.6199  +0.0193±0.0019*               0.6204   0.6247  0.492
