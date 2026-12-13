@@ -24,7 +24,7 @@ the training rows of the current fold, so the CV estimates contain no leakage. E
 \toprule
 \textbf{Group} & \textbf{Blocks} & \textbf{Role} \\
 \midrule
-Title text & \code{title\_tfidf}, \code{char35}, \code{char:char\_wb:2-4:3}, \code{lsa:30} & Word TF-IDF, character 3--5 n-grams, word-boundary 2--4 n-grams, latent topics \\
+Title text & \code{title\_tfidf}, \code{char35}, \code{char\_wb 2-4}, \code{lsa:30} & Word TF-IDF, character 3--5 n-grams, word-boundary 2--4 n-grams, latent topics \\
 Frozen embeddings & \code{emb:bge}, \code{emb:e5base}, \code{emb:specter}, \code{emb:minilm} & Pre-trained sentence vectors, L2-normalized, at weights 0.03--0.12 \\
 Neighbor labels & \code{knn:10}, \code{id\_nb:8} & Mean training rating of the $k$ nearest titles or of neighboring IDs, leave-one-out on training \\
 Other fields & \code{venue}, \code{numeric}, \code{te\_auth}, \code{te\_vy}, \code{year\_oh}, \code{authors\_hot} & Venue, year, smoothed target encoding of authors and of venue with year \\
